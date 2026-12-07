@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+datos/partidos.csv
+datos/partidos_2025_26.csv
+datos/clasificacion_actual.csv
+datos/clasificacion_final_2025_26.csv
