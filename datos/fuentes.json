@@ -1,0 +1,69 @@
+{
+  "consulta": "2026-12-07",
+  "temporada": "2026/27",
+  "fuente_principal": "Ayuntamiento de Madrid. CSV oficiales de partidos y clasificaciones.",
+  "portal": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual",
+  "partidos_url": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-0-juegos-deportivos-actual-csv/download/211549-0-juegos-deportivos-actual-csv.csv",
+  "clasificacion_url": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-2-juegos-deportivos-actual-csv/download/211549-2-juegos-deportivos-actual-csv.csv",
+  "codigos_grupo": {
+    "Codigo_temporada": "2026",
+    "Codigo_competicion": "9026",
+    "Codigo_fase": "10081",
+    "Codigo_grupo": "31620"
+  },
+  "grupo": "JDM VIC DOM TAR F7 SEN MAS Margot 2",
+  "fecha_actualizacion_publicada": "2026-12-03",
+  "originales": "CSV completos conservados sin alterar sus bytes en datos/originales; hashes SHA-256 en descarga.json.",
+  "formato": "Separador punto y coma. La descarga actual utiliza Windows-1252 aunque el encabezado HTTP indica UTF-8. El lector admite ambas codificaciones.",
+  "transformaciones": "Filtrado exacto por temporada, competición, fase y grupo. Espacios de nombres normalizados. Identificador compuesto de los seis códigos municipales. Fechas ISO y goles enteros anulables.",
+  "estados": {
+    "F": "finalizado",
+    "N": "incomparecencia; marcador administrativo",
+    "R": "resultado desconocido; incluye calendario futuro",
+    "A": "reprogramado",
+    "S": "suspendido",
+    "O": "aplazado por organización",
+    "C": "tramitación de acta",
+    "vacio": "no jugado"
+  },
+  "diccionario_estados": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-4-juegos-deportivos-actual/download/211549-4-juegos-deportivos-actual.pdf",
+  "criterio_rendimiento": "En ambas temporadas, solo F entra en las tasas de juego. N se conserva como resultado administrativo. La clasificación oficial conserva puntos, PJ, V, E, D y goles publicados; no se reconstruyen sanciones a partir del marcador.",
+  "corte_inicial": {
+    "jornada": 6,
+    "finalizados": 28,
+    "incomparecencias": 2,
+    "descansos": 6
+  },
+  "comprobacion": "Resultados actuales e históricos contrastados con sus originales municipales. Los veinte marcadores del Pedrismo de 2025/26 y los cinco de 2026/27 se conservan. Se utiliza el orden de las clasificaciones oficiales.",
+  "licencia": "CC BY 4.0",
+  "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
+  "estadisticas_equipo": {
+    "favor": "Recuerdos aproximados del equipo: tiros totales, a puerta, desde dentro del área y córners.",
+    "contra": "Tiros totales, a puerta, desde dentro del área y córners obtenidos de los vídeos revisados por el equipo.",
+    "confirmacion_equipo": "2026-12-07"
+  },
+  "historico": {
+    "temporada": "2025/26",
+    "consulta": "2026-12-07",
+    "fuente": "Ayuntamiento de Madrid. CSV oficiales de temporadas anteriores.",
+    "partidos_url": "https://datos.madrid.es/dataset/300257-0-deportes-colectivos-historico/resource/300257-45-deportes-colectivos-historico/download/partidos20252026.csv",
+    "clasificacion_url": "https://datos.madrid.es/dataset/300257-0-deportes-colectivos-historico/resource/300257-43-deportes-colectivos-historico/download/clasificaciones20252026.csv",
+    "codigos_grupo": {
+      "Codigo_temporada": "2025",
+      "Codigo_competicion": "8979",
+      "Codigo_fase": "9975",
+      "Codigo_grupo": "29714"
+    },
+    "grupo": "JDM MOR DOM MAÑ F7 SEN MAS G2",
+    "cobertura": {
+      "jornadas": 22,
+      "finalizados": 106,
+      "incomparecencias": 4,
+      "descansos": 22
+    },
+    "criterio_rendimiento": "Solo F, igual que en 2026/27. El Pedrismo tiene veinte partidos F. Los primeros cinco propios corresponden a J1, J3, J4, J5 y J6.",
+    "clasificacion_final": "Posiciones y puntos oficiales conservados, incluidos ajustes administrativos y desempates publicados. La posición final es contexto retrospectivo.",
+    "originales": "Fuentes completas sin alterar sus bytes y manifiesto de huellas SHA-256 en datos/originales."
+  },
+  "ajustes_administrativos": "Los puntos oficiales pueden diferir de 3*victorias+empates. Las incomparecencias son compatibles con descuentos administrativos, pero el CSV no detalla cada resolución ni permite atribuir todos los ajustes a una única causa."
+}

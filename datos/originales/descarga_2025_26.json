@@ -1,0 +1,17 @@
+{
+  "fecha_consulta": "2026-12-07",
+  "archivos": {
+    "partidos": {
+      "archivo": "partidos_2025_26_municipales.csv",
+      "url": "https://datos.madrid.es/dataset/300257-0-deportes-colectivos-historico/resource/300257-45-deportes-colectivos-historico/download/partidos20252026.csv",
+      "sha256": "64535740b34760d23ae9f8d89216ef857064eb541cd40c9649b51260dd353b13",
+      "bytes": 8757703
+    },
+    "clasificacion": {
+      "archivo": "clasificacion_2025_26_municipales.csv",
+      "url": "https://datos.madrid.es/dataset/300257-0-deportes-colectivos-historico/resource/300257-43-deportes-colectivos-historico/download/clasificaciones20252026.csv",
+      "sha256": "300fa0fb0193cefbc9bcc40d72c454954710ee86b5bbde36e822ca2e7b36f230",
+      "bytes": 1741820
+    }
+  }
+}

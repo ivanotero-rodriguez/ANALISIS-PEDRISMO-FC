@@ -1,0 +1,27 @@
+{
+  "estilo": "Intentan combinar, pero suelen acabar jugando directo. Goles frecuentes en transiciones rápidas y robos en campo contrario.",
+  "plantilla": "Plantilla más corta este año y dificultad para llegar al final de los partidos.",
+  "temporada_anterior": "Tercer puesto en Moratalaz, domingo mañana, grupo 2, 2025/26: 37 puntos, 20 PJ, 76 GF y 56 GC. Fuente: clasificación oficial del Ayuntamiento de Madrid.",
+  "partidos": {
+    "1": "dominio, ventaja 2-0 y empate 3-3 al final.",
+    "2": "dominio rival y expulsión directa con 1-2 en contra.",
+    "3": "dominio, muchas ocasiones y goles rivales de córner.",
+    "4": "siete jugadores justos, resultado ajustado y una de las jornadas con más ocasiones propias.",
+    "5": "partido reñido y ventaja ampliada al final."
+  },
+  "cambios_posicion": "Esta temporada se han variado las posiciones de algunos jugadores. Todavía no hay detalle por jugador, posición y partido.",
+  "nivel_liga": "El equipo considera más exigente el nivel de la liga actual. Valoración del equipo como contexto cualitativo, sin una medida comparable de fuerza entre grupos.",
+  "procedencia_registros": {
+    "favor": "Recuerdos aproximados del equipo: tiros totales, a puerta, desde dentro del área y córners.",
+    "contra": "Tiros totales, a puerta, desde dentro del área y córners obtenidos de los vídeos revisados por el equipo.",
+    "confirmacion_equipo": "2026-12-07"
+  },
+  "observaciones_tiro": [
+    "J3 y J4 se recuerdan como los partidos con más ocasiones propias.",
+    "En J4 se recuerdan alrededor de diez tiros propios.",
+    "La mayoría de los tiros propios se realizan desde dentro del área.",
+    "En general, los rivales tiran más veces que el Pedrismo.",
+    "En J2 y J4 predominan los tiros rivales desde dentro del área."
+  ],
+  "alcance_analisis": "Los registros permiten describir volumen, precisión y localización. El análisis del desgaste y de las causas de los goles requiere minutos y situaciones de juego."
+}

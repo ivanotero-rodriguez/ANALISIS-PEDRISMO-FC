@@ -1,0 +1,17 @@
+{
+  "fecha_consulta": "2026-12-07",
+  "archivos": {
+    "partidos": {
+      "archivo": "partidos_municipales.csv",
+      "url": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-0-juegos-deportivos-actual-csv/download/211549-0-juegos-deportivos-actual-csv.csv",
+      "sha256": "98fde07684c8144bf2fc40151eceb52b87e6585b8490b557ec060ed35c08c36c",
+      "bytes": 13015806
+    },
+    "clasificacion": {
+      "archivo": "clasificacion_municipales.csv",
+      "url": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-2-juegos-deportivos-actual-csv/download/211549-2-juegos-deportivos-actual-csv.csv",
+      "sha256": "315b31eefdf382cc2688e055649caef421af1e462b32df4852f8858ce45f7edb",
+      "bytes": 940527
+    }
+  }
+}
