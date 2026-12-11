@@ -70,7 +70,11 @@ def resultados_pedrismo(pedrismo):
 
 
 def comparacion_arranques(comparacion):
-    """¿Qué cambia en puntos y goles con cinco partidos en cada temporada?"""
+    """¿Qué cambia en puntos y goles a igual número de partidos?"""
+    cantidades = comparacion["partidos_jugados"]
+    if cantidades.empty or cantidades.nunique() != 1 or cantidades.isna().any():
+        raise ValueError("La comparación requiere el mismo número de partidos por temporada.")
+    numero = int(cantidades.iloc[0])
     paneles = [
         ("puntos_por_partido", "puntos", "Puntos / partido", 3),
         ("goles_favor_por_partido", "goles_favor", "Goles a favor / partido", None),
@@ -92,7 +96,7 @@ def comparacion_arranques(comparacion):
         ax.set_xlabel("Media por partido")
         ax.grid(axis="y", visible=False)
     ejes[0].set_yticks(range(len(comparacion)), comparacion.index)
-    fig.suptitle("Los primeros cinco partidos del Pedrismo", x=0.02, ha="left", fontsize=17)
+    fig.suptitle(f"Los primeros {numero} partidos del Pedrismo", x=0.02, ha="left", fontsize=17)
     fig.text(0.02, 0.04, "Etiquetas: tasa (total / PJ). En goles en contra, un valor menor indica menos goles recibidos.", fontsize=9)
     fig.tight_layout(rect=(0, 0.09, 1, 0.92))
     return fig
@@ -130,7 +134,7 @@ def trayectoria_temporadas(trayectorias, numero_comparable=5):
     ax.set_title("Del arranque al cierre: trayectoria de las dos temporadas", loc="left")
     ax.grid(axis="x", visible=False)
     ax.legend(frameon=False, loc="lower right")
-    fig.text(0.02, 0.035, "Zona sombreada: primeros cinco partidos. Los descansos no cuentan. La línea actual termina en los datos disponibles.", fontsize=9)
+    fig.text(0.02, 0.035, f"Zona sombreada: primeros {numero_comparable} partidos. Los descansos no cuentan. La línea actual termina en los datos disponibles.", fontsize=9)
     fig.tight_layout(rect=(0, 0.075, 1, 1))
     return fig
 
@@ -287,14 +291,21 @@ def local_visitante(pedrismo):
     fig, ax = plt.subplots(figsize=(11, 6))
     for x, condicion in enumerate(condiciones):
         datos = pedrismo.loc[pedrismo["condicion"].eq(condicion)]
-        ax.scatter([x] * len(datos), datos["diferencia_goles"], color=NARANJA, s=100, zorder=3)
         media = datos["diferencia_goles"].mean()
         ax.hlines(media, x - 0.12, x + 0.12, color=AZUL, linewidth=3)
-        for fila in datos.itertuples():
-            ax.annotate(f"J{fila.jornada}  {NOMBRES.get(fila.rival, fila.rival)}",
-                        (x, fila.diferencia_goles), xytext=(9, 0),
-                        textcoords="offset points", va="center", fontsize=9,
-                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1})
+        # Separar solo los resultados repetidos; la coordenada vertical no cambia.
+        for diferencia, grupo in datos.groupby("diferencia_goles", sort=True):
+            grupo = grupo.sort_values("jornada")
+            offsets = np.linspace(-0.15, 0.15, len(grupo)) if len(grupo) > 1 else [0]
+            for orden, (fila, offset) in enumerate(zip(grupo.itertuples(), offsets)):
+                posicion = x + offset
+                ax.scatter(posicion, diferencia, color=NARANJA, s=100, zorder=3)
+                desplazamiento = (orden - (len(grupo) - 1) / 2) * 22
+                ax.annotate(f"J{fila.jornada}  {NOMBRES.get(fila.rival, fila.rival)}",
+                            (posicion, diferencia), xytext=(9, desplazamiento),
+                            textcoords="offset points", va="center", fontsize=9,
+                            arrowprops={"arrowstyle": "-", "color": GRIS} if len(grupo) > 1 else None,
+                            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1})
     etiquetas = [f"{c}\n{int(pedrismo['condicion'].eq(c).sum())} partidos" for c in condiciones]
     ax.set_xticks(range(len(condiciones)), etiquetas)
     ax.set_xlim(-0.45, len(condiciones) - 0.15)
@@ -395,6 +406,13 @@ def localizacion_tiros_recibidos(defensa):
     ax.grid(axis="y", visible=False)
     ax.legend(handles=[Patch(color=AZUL, label="Dentro del área"), Patch(color=CLARO, label="Fuera del área")],
               loc="lower right", frameon=False)
-    fig.text(0.02, 0.025, "Registros de vídeo aportados por el equipo. La zona de tiro no equivale por sí sola a calidad de la ocasión.", fontsize=9)
+    origenes = set(datos[["origen_tiros_contra", "origen_tiros_area_contra"]].stack())
+    if origenes == {"video"}:
+        procedencia = "Registros de vídeo aportados por el equipo."
+    else:
+        nombres_origen = {"video": "vídeo", "recuerdo": "recuerdo aproximado", "no_disponible": "sin identificar"}
+        fuentes = ", ".join(nombres_origen.get(origen, str(origen)) for origen in sorted(origenes))
+        procedencia = f"Origen de los recuentos: {fuentes or 'sin identificar'}."
+    fig.text(0.02, 0.025, procedencia + " La zona de tiro no equivale por sí sola a calidad de la ocasión.", fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 1))
     return fig

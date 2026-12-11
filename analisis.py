@@ -6,20 +6,86 @@ import numpy as np
 import pandas as pd
 
 
+METRICAS_JUEGO = [
+    "tiros_favor", "tiros_contra", "tiros_puerta_favor", "tiros_puerta_contra",
+    "tiros_area_favor", "tiros_area_contra", "corners_favor", "corners_contra",
+]
+
+
+def _validar_recuentos(estadisticas):
+    """Admite datos ausentes, pero no recuentos imposibles ni IDs vacíos."""
+    datos = estadisticas.copy()
+    datos["partido_id"] = datos["partido_id"].astype("string").str.strip()
+    if datos["partido_id"].isna().any() or datos["partido_id"].eq("").any():
+        raise ValueError("Cada registro de estadísticas debe tener partido_id.")
+    if not datos["partido_id"].is_unique:
+        raise ValueError("Hay estadísticas duplicadas para el mismo partido_id.")
+
+    for columna in METRICAS_JUEGO:
+        try:
+            datos[columna] = pd.to_numeric(datos[columna], errors="raise").astype("Int64")
+        except (ValueError, TypeError) as error:
+            raise ValueError(f"{columna} debe contener enteros o datos ausentes.") from error
+        negativos = datos[columna].lt(0).fillna(False)
+        if negativos.any():
+            ids = ", ".join(datos.loc[negativos, "partido_id"])
+            raise ValueError(f"{columna} no puede ser negativo. Partidos: {ids}.")
+
+    for lado in ["favor", "contra"]:
+        total = f"tiros_{lado}"
+        for detalle in [f"tiros_puerta_{lado}", f"tiros_area_{lado}"]:
+            excesos = datos[detalle].gt(datos[total]).fillna(False)
+            if excesos.any():
+                ids = ", ".join(datos.loc[excesos, "partido_id"])
+                raise ValueError(f"{detalle} no puede superar {total}. Partidos: {ids}.")
+    return datos
+
+
 def cargar_estadisticas(carpeta="datos"):
-    """Lee los registros propios conservando identificadores y datos ausentes."""
+    """Lee y valida los recuentos sin convertir las ausencias en ceros."""
     estadisticas = pd.read_csv(
         Path(carpeta) / "estadisticas_pedrismo.csv", dtype={"partido_id": "string"},
     )
-    metricas_juego = [
-        "tiros_favor", "tiros_contra", "tiros_puerta_favor", "tiros_puerta_contra",
-        "tiros_area_favor", "tiros_area_contra", "corners_favor", "corners_contra",
-    ]
-    for columna in metricas_juego:
-        estadisticas[columna] = pd.to_numeric(estadisticas[columna], errors="raise").astype("Int64")
+    return _validar_recuentos(estadisticas)
 
-    assert estadisticas["partido_id"].is_unique, "Hay estadísticas duplicadas."
-    return estadisticas
+
+def validar_estadisticas(estadisticas, calendario, equipo):
+    """Contrasta ID, jornada y rival con el calendario completo del equipo.
+
+    Permite partidos sin estadísticas y registros válidos fuera del corte.
+    No se debe pasar únicamente el calendario filtrado por última jornada.
+    """
+    datos = _validar_recuentos(estadisticas)
+    propios = calendario.loc[
+        (calendario["local"].eq(equipo) | calendario["visitante"].eq(equipo))
+        & calendario["estado"].ne("descanso")
+    ].copy()
+    if not propios["partido_id"].is_unique:
+        raise ValueError("El calendario contiene partido_id duplicados.")
+    propios["rival_calendario"] = propios["visitante"].where(
+        propios["local"].eq(equipo), propios["local"],
+    )
+    referencia = propios[["partido_id", "jornada", "rival_calendario"]].rename(
+        columns={"jornada": "jornada_calendario"},
+    )
+    comprobacion = datos.merge(referencia, on="partido_id", how="left", validate="one_to_one", indicator=True)
+    desconocidos = comprobacion["_merge"].eq("left_only")
+    if desconocidos.any():
+        ids = ", ".join(comprobacion.loc[desconocidos, "partido_id"])
+        raise ValueError(f"Estadísticas sin partido en el calendario de {equipo}: {ids}.")
+
+    try:
+        jornadas = pd.to_numeric(comprobacion["jornada"], errors="raise").astype("Int64")
+    except (ValueError, TypeError) as error:
+        raise ValueError("Las jornadas de estadísticas deben ser enteras.") from error
+    rivales = comprobacion["rival"].astype("string").str.strip().str.replace(r"\s+", " ", regex=True)
+    esperados = comprobacion["rival_calendario"].astype("string").str.strip().str.replace(r"\s+", " ", regex=True)
+    coincide = jornadas.eq(comprobacion["jornada_calendario"]) & rivales.eq(esperados)
+    incoherentes = ~coincide.fillna(False)
+    if incoherentes.any():
+        ids = ", ".join(comprobacion.loc[incoherentes, "partido_id"])
+        raise ValueError(f"La jornada o el rival no coincide con partido_id: {ids}.")
+    return datos
 
 
 def seleccionar_partidos(partidos, temporada, ultima_jornada):
@@ -97,8 +163,9 @@ def resumir_equipos(rendimiento):
     return resumen
 
 
-def preparar_pedrismo(rendimiento, estadisticas, equipo):
-    """Une los marcadores del equipo con sus tiros y córners y calcula la precisión."""
+def preparar_pedrismo(rendimiento, estadisticas, equipo, calendario):
+    """Valida contra el calendario completo y une los recuentos del periodo."""
+    estadisticas = validar_estadisticas(estadisticas, calendario, equipo)
     pedrismo = rendimiento.loc[rendimiento["equipo"].eq(equipo)].copy()
     detalle_juego = estadisticas.drop(columns=["jornada", "rival"])
     pedrismo = pedrismo.merge(
@@ -109,8 +176,6 @@ def preparar_pedrismo(rendimiento, estadisticas, equipo):
         total = pedrismo[f"tiros_{lado}"]
         a_puerta = pedrismo[f"tiros_puerta_{lado}"]
         en_area = pedrismo[f"tiros_area_{lado}"]
-        assert (a_puerta <= total).fillna(True).all()
-        assert (en_area <= total).fillna(True).all()
         pedrismo[f"tiros_fuera_{lado}"] = total - en_area
         pedrismo[f"precision_{lado}"] = 100 * a_puerta / total.replace(0, np.nan)
     return pedrismo

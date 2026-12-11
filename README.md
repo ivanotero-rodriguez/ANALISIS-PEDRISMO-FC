@@ -6,6 +6,8 @@ Temporada **2026/27**, Vicálvaro, domingo tarde, Margot 2. La fuente principal 
 
 La referencia histórica incorpora **2025/26**, Moratalaz, domingo mañana, grupo 2, también desde los CSV oficiales: 106 partidos finalizados, cuatro resultados por incomparecencia y 22 descansos. El Pedrismo disputó veinte partidos y acabó tercero con 37 puntos.
 
+**Resumen del corte inicial: consulta del 7 de diciembre de 2026.** Las cifras y comentarios de este README documentan ese corte. El notebook recalcula las tablas y las lecturas numéricas para el periodo seleccionado y muestra la fecha de las fuentes utilizadas. Las figuras enlazadas se regeneran con su última ejecución.
+
 ## Balance del Pedrismo
 
 | Partidos | Victorias | Empates | Derrotas | Puntos | Goles a favor | Goles en contra |
@@ -66,7 +68,7 @@ Los primeros cinco partidos jugados de 2025/26 corresponden a J1, J3, J4, J5 y J
 | 2025/26 | 4–1–0 | 13 | 2,60 | 15 | 6 | 3,00 | 1,20 |
 | 2026/27 | 2–1–2 | 7 | 1,40 | 17 | 17 | 3,40 | 3,40 |
 
-![Comparación de los primeros cinco partidos](graficos/08_comparacion_arranques.png)
+![Comparación de arranques](graficos/08_comparacion_arranques.png)
 
 El notebook incluye los resultados frente a cada rival, su posición final histórica y una referencia provisional de los rivales actuales. Los primeros cinco rivales de 2025/26 terminaron 5.º, 8.º, 9.º, 6.º y 4.º según la clasificación oficial. Esa clasificación aporta contexto retrospectivo, sin establecer una equivalencia de dificultad entre grupos.
 
@@ -128,6 +130,10 @@ La muestra inicial es de cinco partidos del Pedrismo y los rivales son distintos
 
 Las medias de rendimiento del grupo ponderan por partidos finalizados y excluyen descansos e incomparecencias. La trayectoria compara a igual número de partidos, no a igual jornada. Su banda representa dispersión entre equipos, no un intervalo de confianza. Las gráficas de local/visitante muestran las observaciones individuales y no ajustan por fuerza del rival.
 
-En la comparación histórica, la referencia de cada grupo llega a la fecha del quinto partido propio: 30/11/2025 y 22/11/2026. La tabla de rivales actuales se identifica por separado como provisional hasta J6. Las tasas de los rivales incluyen sus enfrentamientos contra el Pedrismo. La clasificación final anterior es información retrospectiva y no se usa como predictor. Las fechas son las de jornada publicadas; un aplazamiento necesitaría su fecha efectiva. Las comparaciones utilizan partidos, sin asumir la misma duración histórica ni disponibilidad de plantilla. No se han añadido tiros o córners históricos.
+En la comparación histórica, la referencia de cada grupo llega a la fecha del quinto partido propio: 30/11/2025 y 22/11/2026. La tabla de rivales actuales se identifica por separado como provisional mediante la fecha de consulta de la clasificación descargada; no reconstruye una clasificación pasada. Las tasas de los rivales incluyen sus enfrentamientos contra el Pedrismo. La clasificación final anterior es información retrospectiva y no se usa como predictor. Las fechas son las de jornada publicadas; un aplazamiento necesitaría su fecha efectiva. Las comparaciones utilizan partidos, sin asumir la misma duración histórica ni disponibilidad de plantilla. No se han añadido tiros o córners históricos.
 
 Los puntos de la clasificación pueden diferir de la suma de puntos por marcador. Las incomparecencias son compatibles con descuentos administrativos; el CSV no detalla cada resolución y no se atribuyen automáticamente todas las diferencias a una única causa.
+
+Los registros propios se contrastan con el calendario completo mediante identificador, jornada y rival. Los recuentos admiten ausencias, pero rechazan valores negativos, fracciones e inconsistencias entre tiros totales y sus desgloses.
+
+Las pruebas de regresión se ejecutan desde la raíz con `python -m unittest discover -s tests -v`. Comprueban identificadores, recuentos, datos ausentes y etiquetas de las figuras sin modificar los CSV.
