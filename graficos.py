@@ -25,6 +25,15 @@ NOMBRES = {
 }
 
 
+
+def _nota_resultados(datos):
+    propios = ("resultados_equipo" in datos and datos["resultados_equipo"].gt(0).any())
+    propios = propios or ("origen_resultado" in datos and datos["origen_resultado"].eq("equipo").any())
+    if propios:
+        return "F municipales y marcadores del equipo pendientes de publicación."
+    return "Solo finalizados municipales (F)."
+
+
 def configurar_estilo():
     sns.set_theme(style="whitegrid", context="notebook")
     plt.rcParams.update({
@@ -51,8 +60,9 @@ def resultados_pedrismo(pedrismo):
     for y, fila in datos.iterrows():
         diferencia = int(fila["goles_favor"] - fila["goles_contra"])
         resultado = "V" if diferencia > 0 else "D" if diferencia < 0 else "E"
+        marca = "*" if fila.get("origen_resultado") == "equipo" else ""
         ax.text(maximo + 0.6, y,
-                f"{int(fila['goles_favor'])}–{int(fila['goles_contra'])}  {resultado}", va="center")
+                f"{int(fila['goles_favor'])}–{int(fila['goles_contra'])}  {resultado}{marca}", va="center")
     ax.set_yticks(posiciones, etiquetas)
     ax.invert_yaxis()
     ax.set_xticks(range(maximo + 1))
@@ -65,7 +75,9 @@ def resultados_pedrismo(pedrismo):
         Line2D([], [], marker="o", linestyle="", markerfacecolor="white",
                markeredgecolor=AZUL, color=AZUL, label="Rival"),
     ], frameon=False, loc="upper right")
-    fig.tight_layout()
+    if "origen_resultado" in pedrismo and pedrismo["origen_resultado"].eq("equipo").any():
+        fig.text(0.02, 0.01, "* Marcador aportado por el equipo, pendiente de publicación municipal.", fontsize=9)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig
 
 
@@ -98,6 +110,8 @@ def comparacion_arranques(comparacion):
     ejes[0].set_yticks(range(len(comparacion)), comparacion.index)
     fig.suptitle(f"Los primeros {numero} partidos del Pedrismo", x=0.02, ha="left", fontsize=17)
     fig.text(0.02, 0.04, "Etiquetas: tasa (total / PJ). En goles en contra, un valor menor indica menos goles recibidos.", fontsize=9)
+    if "resultados_equipo" in comparacion and comparacion["resultados_equipo"].gt(0).any():
+        fig.text(0.02, 0.005, _nota_resultados(comparacion), fontsize=9)
     fig.tight_layout(rect=(0, 0.09, 1, 0.92))
     return fig
 
@@ -119,8 +133,11 @@ def trayectoria_temporadas(trayectorias, numero_comparable=5):
         comparable = datos.loc[datos["numero_partido"].eq(numero_comparable)]
         if not comparable.empty and ultimo["numero_partido"] > numero_comparable:
             fila = comparable.iloc[0]
+            cercano_al_final = ultimo["numero_partido"] - numero_comparable <= 2
             ax.annotate(f"{fila['ppg_acumulados']:.2f} ({int(fila['puntos_acumulados'])}/{numero_comparable})",
-                        (numero_comparable, fila["ppg_acumulados"]), xytext=(10, 10),
+                        (numero_comparable, fila["ppg_acumulados"]),
+                        xytext=(-8, 12) if cercano_al_final else (10, 10),
+                        ha="right" if cercano_al_final else "left",
                         textcoords="offset points", color=color, fontsize=10)
     maximo = max(int(t["numero_partido"].max()) for t in trayectorias.values())
     ax.axvspan(0.8, numero_comparable + 0.2, color=CLARO, alpha=0.6, zorder=0)
@@ -134,7 +151,7 @@ def trayectoria_temporadas(trayectorias, numero_comparable=5):
     ax.set_title("Del arranque al cierre: trayectoria de las dos temporadas", loc="left")
     ax.grid(axis="x", visible=False)
     ax.legend(frameon=False, loc="lower right")
-    fig.text(0.02, 0.035, f"Zona sombreada: primeros {numero_comparable} partidos. Los descansos no cuentan. La línea actual termina en los datos disponibles.", fontsize=9)
+    fig.text(0.02, 0.035, f"Zona sombreada: primeros {numero_comparable} partidos. Sin descansos ni extrapolación. " + _nota_resultados(pd.concat(trayectorias.values())), fontsize=9)
     fig.tight_layout(rect=(0, 0.075, 1, 1))
     return fig
 
@@ -174,7 +191,7 @@ def ataque_defensa(resumen, equipo_pedrismo):
     ax.set_ylim(0, datos["goles_contra_por_partido"].max() + 0.8)
     ax.grid(axis="x", visible=False)
     fig.text(0.02, 0.015,
-             f"Solo finalizados (F). Líneas: media del grupo ({media:.2f} goles/equipo-partido). Entre paréntesis: PJ.", fontsize=9)
+             f"{_nota_resultados(resumen)} Líneas: media del grupo ({media:.2f} goles/equipo-partido). Entre paréntesis: PJ.", fontsize=9)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     return fig
 
@@ -197,10 +214,11 @@ def puntos_por_partido(resumen, equipo_pedrismo):
     ax.set_xlim(0, 3.65)
     ax.set_xticks(np.arange(0, 3.1, 0.5))
     ax.set_xlabel("Puntos / partido (escala de rendimiento: 0 a 3)")
-    ax.set_title("Rendimiento en partidos finalizados, sin incomparecencias", loc="left")
+    ax.set_title("Rendimiento en partidos disputados, sin incomparecencias", loc="left")
     ax.grid(axis="y", visible=False)
     ax.legend(frameon=False, loc="lower right", fontsize=9)
-    fig.tight_layout()
+    fig.text(0.02, 0.01, _nota_resultados(resumen), fontsize=9)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig
 
 
@@ -231,7 +249,7 @@ def evolucion_puntos(trayectoria, equipo_pedrismo):
     ax.legend(frameon=False, loc="upper right", fontsize=9)
     ax.grid(axis="x", visible=False)
     cantidades = ", ".join(f"k={int(k)}: {int(n)}" for k, n in referencia["equipos"].items())
-    fig.text(0.02, 0.035, "Solo finalizados (F). La banda describe dispersión entre equipos; no es un intervalo de confianza.", fontsize=9)
+    fig.text(0.02, 0.035, _nota_resultados(trayectoria) + " La banda describe dispersión entre equipos; no es un intervalo de confianza.", fontsize=9)
     fig.text(0.02, 0.005, "Equipos de referencia disponibles: " + cantidades + ".", fontsize=9)
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     return fig
@@ -246,7 +264,8 @@ def resultados_por_jornada(rendimiento, resumen, calendario, equipo_pedrismo, ul
         resultado = np.sign(fila.diferencia_goles)
         codigos.loc[fila.equipo, fila.jornada] = resultado
         inicial = "V" if resultado > 0 else "D" if resultado < 0 else "E"
-        etiquetas.loc[fila.equipo, fila.jornada] = f"{inicial} {int(fila.goles_favor)}–{int(fila.goles_contra)}"
+        marca = "*" if getattr(fila, "origen_resultado", "municipal") == "equipo" else ""
+        etiquetas.loc[fila.equipo, fila.jornada] = f"{inicial} {int(fila.goles_favor)}–{int(fila.goles_contra)}{marca}"
     for fila in calendario.loc[calendario["estado"].eq("descanso")].itertuples():
         if fila.local in etiquetas.index:
             etiquetas.loc[fila.local, fila.jornada] = "Desc."
@@ -280,7 +299,7 @@ def resultados_por_jornada(rendimiento, resumen, calendario, equipo_pedrismo, ul
     ax.legend(handles=[Patch(color=VERDE, label="Victoria"), Patch(color=GRIS, label="Empate"),
                        Patch(color=ROJO, label="Derrota")],
               loc="upper center", bbox_to_anchor=(0.5, -0.09), ncol=3, frameon=False)
-    fig.text(0.02, 0.01, "Orden por puntos/PJ. Desc. = descanso; Adm. = incomparecencia; Pend. = pendiente; ND = sin dato.", fontsize=9)
+    fig.text(0.02, 0.01, "Orden por puntos/PJ. Desc. = descanso; Adm. = incomparecencia; Pend. = pendiente; ND = sin dato. * = marcador aportado por el equipo.", fontsize=9)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     return fig
 
@@ -318,7 +337,7 @@ def local_visitante(pedrismo):
     ax.legend(handles=[Line2D([], [], marker="o", linestyle="", color=NARANJA, label="Un partido"),
                        Line2D([], [], color=AZUL, linewidth=3, label="Media de la condición")],
               frameon=False, loc="lower right", fontsize=9)
-    fig.text(0.02, 0.01, "Comparación descriptiva: los rivales y el tamaño de las muestras son distintos.", fontsize=9)
+    fig.text(0.02, 0.01, "Comparación descriptiva: rivales y muestras distintos. " + _nota_resultados(pedrismo), fontsize=9)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     return fig
 
@@ -347,15 +366,15 @@ def perfil_tiro(pedrismo):
             origen_total = fila[f"origen_tiros_{lado}"]
             origen_puerta = fila[f"origen_tiros_puerta_{lado}"]
             origen = f"{procedencias.get(origen_total, 'ND')}/{procedencias.get(origen_puerta, 'ND')}"
-            precision = f"{100 * puerta / total:.0f}%" if total else "ND"
+            precision = f"{100 * puerta / total:.1f}%" if total else "ND"
             ax.text(total + 0.7, y, f"{int(puerta)}/{int(total)} ({precision}) {origen}", va="center", fontsize=9)
-        ax.set_title(titulo, fontsize=14)
+        ax.set_title(titulo, fontsize=14, loc="left")
         ax.set_xlabel("Número de tiros (misma escala en ambos paneles)")
         ax.set_xlim(0, maximo + max(5, maximo * 0.25))
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.grid(axis="y", visible=False)
         ax.legend(handles=[Patch(color=color, label="A puerta"), Patch(color=CLARO, label="No a puerta")],
-                  frameon=False, loc="lower right", fontsize=9)
+                  frameon=False, loc="lower right", bbox_to_anchor=(1, 1.02), ncol=2, fontsize=9)
 
     etiquetas = [f"J{f.jornada}  {NOMBRES.get(f.rival, f.rival)}" for f in datos.itertuples()]
     ejes[0].set_yticks(range(len(datos)), etiquetas)
@@ -385,7 +404,9 @@ def localizacion_tiros_recibidos(defensa):
     for y, fila in datos.iterrows():
         dentro, fuera = fila["tiros_area_contra"], fila["tiros_fuera_area_contra"]
         if pd.isna(dentro) or pd.isna(fuera):
-            ax.text(0, y, "ND", va="center")
+            total = fila["tiros_contra"]
+            texto = "Zona pendiente" if pd.isna(total) else f"{int(total)} tiros · zona pendiente"
+            ax.text(0, y, texto, va="center", color=GRIS)
             continue
         ax.barh(y, dentro, color=AZUL, height=0.6)
         ax.barh(y, fuera, left=dentro, color=CLARO, height=0.6)
@@ -398,7 +419,7 @@ def localizacion_tiros_recibidos(defensa):
         ax.text(dentro + fuera + 0.4, y, f"{int(dentro + fuera)} totales, {etiqueta} dentro", va="center", fontsize=9)
     etiquetas = [f"J{fila.jornada}  {NOMBRES.get(fila.rival, fila.rival)}" for fila in datos.itertuples()]
     ax.set_yticks(range(len(datos)), etiquetas)
-    ax.invert_yaxis()
+    ax.set_ylim(len(datos) - 0.5, -0.5)
     ax.set_xlim(0, maximo + 7)
     ax.set_xlabel("Tiros recibidos")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
@@ -415,4 +436,28 @@ def localizacion_tiros_recibidos(defensa):
         procedencia = f"Origen de los recuentos: {fuentes or 'sin identificar'}."
     fig.text(0.02, 0.025, procedencia + " La zona de tiro no equivale por sí sola a calidad de la ocasión.", fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 1))
+    return fig
+
+
+def goles_por_franja(resumen, cobertura):
+    """Cuatro tramos iguales; solo partidos con registro temporal completo."""
+    fig, ax = plt.subplots(figsize=(11, 5.5))
+    completos = int(cobertura["registro_completo"].sum())
+    if completos:
+        ax.bar(range(4), resumen["goles_contra"].astype(float), color=AZUL, width=0.6)
+        for x, valor in enumerate(resumen["goles_contra"]):
+            ax.text(x, int(valor) + 0.05, str(int(valor)), ha="center", va="bottom")
+        ax.set_ylim(0, max(2, int(resumen["goles_contra"].max()) + 1))
+    else:
+        ax.text(0.5, 0.5, "Sin partidos con registro temporal completo", transform=ax.transAxes, ha="center")
+        ax.set_ylim(0, 2)
+    etiquetas = [f"F{franja} · parte {fila.parte}\n{fila.intervalo}" for franja, fila in resumen.iterrows()]
+    ax.set_xticks(range(4), etiquetas)
+    ax.axvline(1.5, color=GRIS, linestyle="--", linewidth=1)
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.set_ylabel("Goles recibidos")
+    ax.set_title(f"Cuándo encajamos: {completos} de {len(cobertura)} partidos con registro completo", loc="left")
+    ax.grid(axis="x", visible=False)
+    fig.text(0.02, 0.025, "Franjas nominales de 12:30. Los partidos sin registrar quedan fuera; el gráfico no identifica causas como el cansancio.", fontsize=9)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     return fig

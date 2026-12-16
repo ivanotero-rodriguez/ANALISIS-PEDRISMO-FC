@@ -181,3 +181,44 @@ def importar_clasificacion(archivo, fecha_consulta, codigos=None, fuente_url=URL
     if not salida["equipo_id"].is_unique or not salida["equipo"].is_unique:
         raise ValueError("Hay equipos duplicados en la clasificación oficial.")
     return salida.sort_values("posicion").reset_index(drop=True)
+
+
+def aplicar_resultados_equipo(partidos, equipo, archivo="datos/resultados_equipo.csv"):
+    """Completa marcadores pendientes sin alterar el CSV municipal original.
+
+    Si el Ayuntamiento publica el mismo marcador, se usa su resultado. Una
+    discrepancia requiere revisión y nunca se resuelve sobrescribiendo la fuente.
+    """
+    salida = partidos.copy()
+    salida["origen_resultado"] = "municipal"
+    ruta = Path(archivo)
+    if not ruta.exists():
+        return salida
+    registros = pd.read_csv(ruta, dtype={"partido_id": "string"})
+    if registros["partido_id"].isna().any() or not registros["partido_id"].is_unique:
+        raise ValueError("Los resultados del equipo necesitan IDs únicos y no vacíos.")
+    for columna in ["goles_local", "goles_visitante"]:
+        try:
+            registros[columna] = pd.to_numeric(registros[columna], errors="raise").astype("Int64")
+        except (ValueError, TypeError) as error:
+            raise ValueError("Los goles del equipo deben ser enteros no negativos.") from error
+        if registros[columna].isna().any() or registros[columna].lt(0).any():
+            raise ValueError("Los goles del equipo deben ser enteros no negativos.")
+    for fila in registros.itertuples():
+        mascara = salida["partido_id"].eq(fila.partido_id)
+        if mascara.sum() != 1:
+            raise ValueError(f"Resultado sin partido municipal: {fila.partido_id}.")
+        indice = salida.index[mascara][0]
+        partido = salida.loc[indice]
+        if partido["local"] != equipo and partido["visitante"] != equipo:
+            raise ValueError("El resultado aportado no pertenece al equipo.")
+        if partido["estado"] == "descanso":
+            raise ValueError("No se puede asignar un marcador a un descanso.")
+        if partido["estado"] in ["publicado", "no_presentado"]:
+            if (partido["goles_local"], partido["goles_visitante"]) != (fila.goles_local, fila.goles_visitante):
+                raise ValueError(f"El resultado municipal difiere del aportado por el equipo: {fila.partido_id}.")
+            continue
+        salida.loc[indice, ["goles_local", "goles_visitante"]] = [fila.goles_local, fila.goles_visitante]
+        salida.loc[indice, "estado"] = "confirmado_equipo"
+        salida.loc[indice, "origen_resultado"] = "equipo"
+    return salida

@@ -54,5 +54,20 @@ class GraficosTests(unittest.TestCase):
         self.assertNotIn("Registros de vídeo aportados", pie)
 
 
+    def test_leyenda_de_tiros_no_tapa_la_etiqueta_del_partido(self):
+        datos = pd.DataFrame({"jornada": [7], "rival": ["Yayo"],
+                              "tiros_favor": [16], "tiros_puerta_favor": [10],
+                              "tiros_contra": [8], "tiros_puerta_contra": [4],
+                              "origen_tiros_favor": ["video"], "origen_tiros_puerta_favor": ["video"],
+                              "origen_tiros_contra": ["video"], "origen_tiros_puerta_contra": ["video"]})
+        fig = graficos.perfil_tiro(datos)
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        for ax in fig.axes:
+            leyenda = ax.get_legend().get_window_extent(renderer)
+            self.assertFalse(any(leyenda.overlaps(text.get_window_extent(renderer)) for text in ax.texts))
+        self.assertIn("62.5%", fig.axes[0].texts[0].get_text())
+
+
 if __name__ == "__main__":
     unittest.main()

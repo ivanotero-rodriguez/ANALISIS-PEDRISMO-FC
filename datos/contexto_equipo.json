@@ -7,14 +7,16 @@
     "2": "dominio rival y expulsión directa con 1-2 en contra.",
     "3": "dominio, muchas ocasiones y goles rivales de córner.",
     "4": "siete jugadores justos, resultado ajustado y una de las jornadas con más ocasiones propias.",
-    "5": "partido reñido y ventaja ampliada al final."
+    "5": "partido reñido y ventaja ampliada al final.",
+    "7": "Victoria 4–2 ante Yayo Vallekano. Recuentos de vídeo. Dos goles recibidos desde lejos y fuera del área, uno en F2 (primera parte) y otro en F3 (segunda parte)."
   },
   "cambios_posicion": "Esta temporada se han variado las posiciones de algunos jugadores. Todavía no hay detalle por jugador, posición y partido.",
   "nivel_liga": "El equipo considera más exigente el nivel de la liga actual. Valoración del equipo como contexto cualitativo, sin una medida comparable de fuerza entre grupos.",
   "procedencia_registros": {
-    "favor": "Recuerdos aproximados del equipo: tiros totales, a puerta, desde dentro del área y córners.",
-    "contra": "Tiros totales, a puerta, desde dentro del área y córners obtenidos de los vídeos revisados por el equipo.",
-    "confirmacion_equipo": "2026-12-07"
+    "favor": "J1–J5: recuerdos aproximados. J7: tiros totales, a puerta y córners de vídeo confirmado por el equipo.",
+    "contra": "J1–J5: tiros totales, a puerta, desde dentro del área y córners de vídeo. J7: totales, a puerta y córners de vídeo; desglose completo de zonas pendiente.",
+    "confirmacion_equipo": "2026-12-07",
+    "confirmacion_j7": "2026-12-16"
   },
   "observaciones_tiro": [
     "J3 y J4 se recuerdan como los partidos con más ocasiones propias.",
@@ -23,5 +25,12 @@
     "En general, los rivales tiran más veces que el Pedrismo.",
     "En J2 y J4 predominan los tiros rivales desde dentro del área."
   ],
-  "alcance_analisis": "Los registros permiten describir volumen, precisión y localización. El análisis del desgaste y de las causas de los goles requiere minutos y situaciones de juego."
+  "alcance_analisis": "Los registros permiten describir volumen, precisión y localización. El análisis del desgaste y de las causas de los goles requiere minutos y situaciones de juego.",
+  "duracion_partido": {
+    "minutos": 50,
+    "partes": 2,
+    "minutos_por_parte": 25,
+    "franjas": 4,
+    "minutos_por_franja": 12.5
+  }
 }

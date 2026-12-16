@@ -89,7 +89,7 @@ def validar_estadisticas(estadisticas, calendario, equipo):
 
 
 def seleccionar_partidos(partidos, temporada, ultima_jornada):
-    """Selecciona el periodo: publicado indica F; no_presentado queda fuera del juego."""
+    """Selecciona F y resultados confirmados por el equipo; excluye los administrativos."""
     corte = partidos.loc[
         partidos["temporada"].eq(temporada)
         & partidos["jornada"].le(ultima_jornada)
@@ -97,7 +97,7 @@ def seleccionar_partidos(partidos, temporada, ultima_jornada):
 
     assert corte["partido_id"].is_unique, "Hay partidos duplicados."
 
-    jugados = corte.loc[corte["estado"].eq("publicado")].copy()
+    jugados = corte.loc[corte["estado"].isin(["publicado", "confirmado_equipo"])].copy()
     descansos = corte.loc[corte["estado"].eq("descanso")].copy()
 
     assert jugados[["goles_local", "goles_visitante"]].notna().all().all()
@@ -106,9 +106,12 @@ def seleccionar_partidos(partidos, temporada, ultima_jornada):
 
 
 def preparar_rendimiento(jugados):
-    """Crea una fila por equipo y partido y calcula el resultado y los puntos."""
+    """Crea una fila por equipo y partido, conservando el origen del marcador."""
+    jugados = jugados.copy()
+    if "origen_resultado" not in jugados:
+        jugados["origen_resultado"] = "municipal"
     locales = jugados[[
-        "partido_id", "jornada", "fecha", "local", "visitante", "goles_local", "goles_visitante",
+        "partido_id", "jornada", "fecha", "local", "visitante", "goles_local", "goles_visitante", "origen_resultado",
     ]].rename(columns={
         "local": "equipo",
         "visitante": "rival",
@@ -118,7 +121,7 @@ def preparar_rendimiento(jugados):
     locales["condicion"] = "Local"
 
     visitantes = jugados[[
-        "partido_id", "jornada", "fecha", "visitante", "local", "goles_visitante", "goles_local",
+        "partido_id", "jornada", "fecha", "visitante", "local", "goles_visitante", "goles_local", "origen_resultado",
     ]].rename(columns={
         "visitante": "equipo",
         "local": "rival",
@@ -153,6 +156,10 @@ def resumir_equipos(rendimiento):
         puntos=("puntos", "sum"),
     )
 
+    if "origen_resultado" in rendimiento:
+        resumen["resultados_equipo"] = rendimiento.groupby("equipo")["origen_resultado"].agg(lambda valores: valores.eq("equipo").sum())
+    else:
+        resumen["resultados_equipo"] = 0
     resumen["diferencia_goles"] = resumen["goles_favor"] - resumen["goles_contra"]
     resumen["goles_favor_por_partido"] = resumen["goles_favor"] / resumen["partidos_jugados"]
     resumen["goles_contra_por_partido"] = resumen["goles_contra"] / resumen["partidos_jugados"]
@@ -302,3 +309,82 @@ def preparar_defensa(pedrismo):
     defensa["porcentaje_area_contra"] = 100 * defensa["tiros_area_contra"] / denominador
     defensa["porcentaje_puerta_contra"] = 100 * defensa["tiros_puerta_contra"] / denominador
     return defensa
+
+
+FRANJAS = pd.DataFrame({
+    "franja": [1, 2, 3, 4],
+    "parte": [1, 1, 2, 2],
+    "intervalo": ["00:00–12:30", "12:30–25:00", "25:00–37:30", "37:30–50:00"],
+}).set_index("franja")
+
+
+def cargar_goles(carpeta="datos"):
+    """Una fila por gol identificado; la franja puede quedar pendiente."""
+    ruta = Path(carpeta) / "goles_pedrismo.csv"
+    columnas = ["partido_id", "numero_gol", "lado", "franja", "zona_tiro", "origen", "notas"]
+    if not ruta.exists():
+        return pd.DataFrame(columns=columnas)
+    return pd.read_csv(ruta, dtype={"partido_id": "string"})
+
+
+def resumir_goles_por_franja(goles, pedrismo, calendario):
+    """Resume solo encuentros con todos sus goles recibidos localizados.
+
+    Un partido sin registrar no se interpreta como cero goles en cada franja.
+    Los intervalos son nominales, de 12,5 minutos, sin asignar minutos exactos.
+    """
+    registros = goles.copy()
+    registros["partido_id"] = registros["partido_id"].astype("string").str.strip()
+    if registros["partido_id"].isna().any() or registros["partido_id"].eq("").any():
+        raise ValueError("Cada gol necesita partido_id.")
+    if not registros["lado"].isin(["favor", "contra"]).all():
+        raise ValueError("El lado del gol debe ser favor o contra.")
+    try:
+        registros["numero_gol"] = pd.to_numeric(registros["numero_gol"], errors="raise").astype("Int64")
+        registros["franja"] = pd.to_numeric(registros["franja"], errors="raise").astype("Int64")
+    except (ValueError, TypeError) as error:
+        raise ValueError("Número de gol y franja deben ser enteros; la franja puede quedar vacía.") from error
+    if registros["numero_gol"].isna().any() or registros["numero_gol"].le(0).any():
+        raise ValueError("El número de gol debe ser positivo.")
+    if (~registros["franja"].isin([1, 2, 3, 4]) & registros["franja"].notna()).any():
+        raise ValueError("La franja debe estar entre 1 y 4.")
+    if registros.duplicated(["partido_id", "lado", "numero_gol"]).any():
+        raise ValueError("Hay goles duplicados.")
+    if pedrismo["equipo"].nunique() != 1:
+        raise ValueError("Se necesita el rendimiento de un único equipo.")
+    equipo = pedrismo["equipo"].iloc[0]
+    ids_validos = calendario.loc[
+        (calendario["local"].eq(equipo) | calendario["visitante"].eq(equipo))
+        & calendario["estado"].ne("descanso"), "partido_id",
+    ]
+    if not registros["partido_id"].isin(ids_validos).all():
+        raise ValueError("Hay goles sin partido en el calendario del equipo.")
+    actuales = registros.loc[registros["partido_id"].isin(pedrismo["partido_id"])].merge(
+        pedrismo[["partido_id", "goles_favor", "goles_contra"]], on="partido_id", validate="many_to_one",
+    )
+    for lado in ["favor", "contra"]:
+        propios = actuales.loc[actuales["lado"].eq(lado)]
+        if propios["numero_gol"].gt(propios[f"goles_{lado}"]).any():
+            raise ValueError("El registro contiene más goles que el marcador del partido.")
+
+    recibidos = actuales.loc[actuales["lado"].eq("contra")]
+    recuento = recibidos.groupby("partido_id").agg(
+        goles_registrados=("numero_gol", "size"), goles_con_franja=("franja", "count"),
+    )
+    cobertura = pedrismo[["partido_id", "jornada", "rival", "goles_contra"]].merge(
+        recuento, on="partido_id", how="left", validate="one_to_one",
+    )
+    cobertura[["goles_registrados", "goles_con_franja"]] = cobertura[["goles_registrados", "goles_con_franja"]].fillna(0).astype(int)
+    cobertura["registro_completo"] = (
+        cobertura["goles_registrados"].eq(cobertura["goles_contra"])
+        & cobertura["goles_con_franja"].eq(cobertura["goles_contra"])
+    )
+    completos = cobertura.loc[cobertura["registro_completo"], "partido_id"]
+    resumen = FRANJAS.copy()
+    if len(completos):
+        resumen["goles_contra"] = recibidos.loc[recibidos["partido_id"].isin(completos)].groupby("franja").size().reindex(resumen.index, fill_value=0).astype("Int64")
+    else:
+        resumen["goles_contra"] = pd.Series(pd.NA, index=resumen.index, dtype="Int64")
+    resumen["partidos_con_registro"] = len(completos)
+    resumen["minutos_nominales_por_franja"] = 12.5 * len(completos)
+    return resumen, cobertura

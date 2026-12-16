@@ -1,5 +1,5 @@
 {
-  "consulta": "2026-12-07",
+  "consulta": "2026-12-16",
   "temporada": "2026/27",
   "fuente_principal": "Ayuntamiento de Madrid. CSV oficiales de partidos y clasificaciones.",
   "portal": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual",
@@ -12,7 +12,7 @@
     "Codigo_grupo": "31620"
   },
   "grupo": "JDM VIC DOM TAR F7 SEN MAS Margot 2",
-  "fecha_actualizacion_publicada": "2026-12-03",
+  "fecha_actualizacion_publicada": "2026-12-14",
   "originales": "CSV completos conservados sin alterar sus bytes en datos/originales; hashes SHA-256 en descarga.json.",
   "formato": "Separador punto y coma. La descarga actual utiliza Windows-1252 aunque el encabezado HTTP indica UTF-8. El lector admite ambas codificaciones.",
   "transformaciones": "Filtrado exacto por temporada, competición, fase y grupo. Espacios de nombres normalizados. Identificador compuesto de los seis códigos municipales. Fechas ISO y goles enteros anulables.",
@@ -27,7 +27,7 @@
     "vacio": "no jugado"
   },
   "diccionario_estados": "https://datos.madrid.es/dataset/211549-0-juegos-deportivos-actual/resource/211549-4-juegos-deportivos-actual/download/211549-4-juegos-deportivos-actual.pdf",
-  "criterio_rendimiento": "En ambas temporadas, solo F entra en las tasas de juego. N se conserva como resultado administrativo. La clasificación oficial conserva puntos, PJ, V, E, D y goles publicados; no se reconstruyen sanciones a partir del marcador.",
+  "criterio_rendimiento": "Histórico: solo F. Actual: F y marcadores confirmados por el equipo pendientes de publicación, identificados con origen_resultado. Las incomparecencias quedan fuera. La clasificación municipal conserva sus puntos y balances publicados.",
   "corte_inicial": {
     "jornada": 6,
     "finalizados": 28,
@@ -38,9 +38,10 @@
   "licencia": "CC BY 4.0",
   "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
   "estadisticas_equipo": {
-    "favor": "Recuerdos aproximados del equipo: tiros totales, a puerta, desde dentro del área y córners.",
-    "contra": "Tiros totales, a puerta, desde dentro del área y córners obtenidos de los vídeos revisados por el equipo.",
-    "confirmacion_equipo": "2026-12-07"
+    "favor": "J1–J5: recuerdos aproximados. J7: tiros totales, a puerta y córners de vídeo confirmado por el equipo; zonas del conjunto de tiros pendientes.",
+    "contra": "J1–J5: tiros totales, a puerta, desde dentro del área y córners de vídeo. J7: totales, a puerta y córners de vídeo; desglose completo de zonas pendiente.",
+    "confirmacion_equipo": "2026-12-07",
+    "confirmacion_j7": "2026-12-16"
   },
   "historico": {
     "temporada": "2025/26",
@@ -65,5 +66,31 @@
     "clasificacion_final": "Posiciones y puntos oficiales conservados, incluidos ajustes administrativos y desempates publicados. La posición final es contexto retrospectivo.",
     "originales": "Fuentes completas sin alterar sus bytes y manifiesto de huellas SHA-256 en datos/originales."
   },
-  "ajustes_administrativos": "Los puntos oficiales pueden diferir de 3*victorias+empates. Las incomparecencias son compatibles con descuentos administrativos, pero el CSV no detalla cada resolución ni permite atribuir todos los ajustes a una única causa."
+  "ajustes_administrativos": "Los puntos oficiales pueden diferir de 3*victorias+empates. Las incomparecencias son compatibles con descuentos administrativos, pero el CSV no detalla cada resolución ni permite atribuir todos los ajustes a una única causa.",
+  "ultimo_corte": {
+    "jornada": 7,
+    "finalizados": 28,
+    "incomparecencias": 2,
+    "descansos": 7,
+    "pendientes": 4,
+    "partidos_pedrismo": 6,
+    "confirmados_equipo": 1
+  },
+  "resultados_equipo": {
+    "archivo": "datos/resultados_equipo.csv",
+    "partido_id": "MAD-2026-9026-10081-31620-7-1",
+    "marcador_local_visitante": "4–2",
+    "confirmacion_equipo": "2026-12-16",
+    "origen": "video",
+    "estado_municipal_en_consulta": "R",
+    "criterio": "Se incorpora como confirmado_equipo. Si la fuente municipal publica el mismo marcador, prevalece esta; si difiere, se solicita revisión."
+  },
+  "registro_goles": {
+    "archivo": "datos/goles_pedrismo.csv",
+    "duracion_minutos": 50,
+    "minutos_por_parte": 25,
+    "franjas": 4,
+    "minutos_por_franja": 12.5,
+    "cobertura_inicial": "Solo J7 tiene localizados todos los goles recibidos. Los partidos anteriores quedan sin registro temporal."
+  }
 }
